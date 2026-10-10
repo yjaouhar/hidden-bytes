@@ -1,0 +1,7 @@
+/bin/
+/runtime_support_example/
+cmd/*/main
+/testdata/target.exe
+*.test
+*.tmp
+.DS_Store
