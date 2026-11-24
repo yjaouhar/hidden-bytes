@@ -20,6 +20,7 @@ import (
 	"io"
 	mrand "math/rand"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"time"
 )
@@ -197,6 +198,64 @@ func writePadding(w io.Writer, total int64) error {
 	return nil
 }
 
+// Decrypt returns the plaintext target stored in the container at exePath.
+func Decrypt(exePath string, m *Meta) ([]byte, error) {
+	f, err := os.Open(exePath)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+
+	if m.Length > uint64(maxInt()) {
+		return nil, errors.New("payload is too large for this platform")
+	}
+	ciphertext := make([]byte, int(m.Length))
+	if _, err := f.ReadAt(ciphertext, int64(m.Offset)); err != nil {
+		return nil, err
+	}
+
+	block, err := aes.NewCipher(m.Key[:])
+	if err != nil {
+		return nil, err
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return nil, err
+	}
+	plain, err := gcm.Open(nil, m.Nonce[:], ciphertext, nil)
+	if err != nil {
+		return nil, fmt.Errorf("decrypt payload: %w", err)
+	}
+	return plain, nil
+}
+
+// PrepareExec writes the decrypted payload to a temporary .exe file and
+// returns a started-ready command plus a cleanup function.
+func PrepareExec(plain []byte) (*exec.Cmd, func(), error) {
+	f, err := os.CreateTemp("", "hb-run-*.exe")
+	if err != nil {
+		return nil, nil, err
+	}
+	name := f.Name()
+	cleanup := func() { _ = os.Remove(name) }
+
+	if _, err := f.Write(plain); err != nil {
+		f.Close()
+		cleanup()
+		return nil, nil, err
+	}
+	if err := f.Close(); err != nil {
+		cleanup()
+		return nil, nil, err
+	}
+
+	cmd := exec.Command(name)
+	cmd.Stdin = os.Stdin
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	return cmd, cleanup, nil
+}
+
 // ResolveOutput returns a sensible output path when the user omits one.
 func ResolveOutput(target, output string) string {
 	if output != "" {
@@ -204,4 +263,8 @@ func ResolveOutput(target, output string) string {
 	}
 	ext := filepath.Ext(target)
 	return "obfuscated" + ext
+}
+
+func maxInt() int {
+	return int(^uint(0) >> 1)
 }
