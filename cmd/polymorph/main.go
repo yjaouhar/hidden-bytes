@@ -12,6 +12,8 @@ import (
 	"fmt"
 	mathrand "math/rand"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -43,8 +45,23 @@ func main() {
 
 	goos := "windows"
 
+	outPath, err := filepath.Abs(*generate)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "[ERROR] output path: %v\n", err)
+		os.Exit(1)
+	}
+	if err := os.MkdirAll(filepath.Dir(outPath), 0o755); err != nil {
+		fmt.Fprintf(os.Stderr, "[ERROR] output directory: %v\n", err)
+		os.Exit(1)
+	}
+
 	source := buildSource(address, goos)
-	fmt.Println(source)
+	if err := compile(source, outPath, goos); err != nil {
+		fmt.Fprintf(os.Stderr, "[ERROR] %v\n", err)
+		os.Exit(1)
+	}
+
+	fmt.Printf("Polymorphic binary generated successfully as %q.\n", *generate)
 }
 
 // buildSource creates a complete Go program with randomised structure.
@@ -103,6 +120,37 @@ func buildSource(address, goos string) string {
 	b.WriteString("}\n")
 
 	return b.String()
+}
+
+// compile builds the generated source into outPath in a temporary module.
+func compile(source, outPath, goos string) error {
+	dir, err := os.MkdirTemp("", "hb-poly-*")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module polygen\n\ngo 1.21\n"), 0o644); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(source), 0o644); err != nil {
+		return err
+	}
+
+	args := []string{"build", "-trimpath", "-ldflags", "-s -w", "-o", outPath, "."}
+	cmd := exec.Command("go", args...)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(),
+		"GOOS="+goos,
+		"GOARCH=amd64",
+		"CGO_ENABLED=0",
+		"GO111MODULE=on",
+	)
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("go build failed: %v\n%s", err, output)
+	}
+	return nil
 }
 
 // ident returns a random, valid and non-keyword Go identifier.
