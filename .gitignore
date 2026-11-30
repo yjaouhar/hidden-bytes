@@ -1,5 +1,6 @@
 /bin/
 cmd/*/main
+/testdata/target.exe
 *.test
 *.tmp
 .DS_Store
