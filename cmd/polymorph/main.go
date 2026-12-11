@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -26,6 +27,9 @@ func main() {
 	}
 
 	if err := fs.Parse(os.Args[1:]); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return
+		}
 		os.Exit(2)
 	}
 	if *generate == "" || *payload == "" {
@@ -35,7 +39,14 @@ func main() {
 
 	output := *generate
 	payloadPath := *payload
+
+	// An .exe output always means Windows, so a Linux/macOS host can generate
+	// a PE32+ binary without a Windows machine. Any other extension builds for
+	// the host OS.
 	targetOS := runtime.GOOS
+	if strings.EqualFold(filepath.Ext(output), ".exe") {
+		targetOS = "windows"
+	}
 	if targetOS == "windows" && !strings.EqualFold(filepath.Ext(output), ".exe") {
 		output += ".exe"
 	}
