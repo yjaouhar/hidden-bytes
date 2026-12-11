@@ -1,4 +1,5 @@
 /bin/
+/.tools/
 /runtime_support_example/
 cmd/*/main
 /testdata/target.exe
