@@ -413,3 +413,24 @@ The intended outcome of this project is defensive knowledge: better detection ru
 - The native Go loader's machine code cannot be recompiled at runtime. Runtime variation therefore lives in the container encoding and the generated payload wrapper, not in the loader's `.text` (which already differs between builds).
 - VirusTotal and Windows Defender results are empirical and must be measured by the student in the provided VM; this repository makes no claim of guaranteed detection bypass.
 - Only mandatory requirements are implemented; bonus features (API hooking, anti-debugging, custom crypto, GUI, detection tool) are intentionally out of scope.
+
+---
+
+## Submission
+
+**Source code and documentation:** this repository.
+
+**Audit VM (Windows 10/11, isolated network):**
+
+```text
+Download (Google Drive): <PASTE_GOOGLE_DRIVE_LINK_HERE>
+Password: space
+```
+
+The archive contains the Windows VM (VirtualBox/VMware) with the project
+already built (`bin\evasion.exe`, `bin\polymorph.exe`, `testdata\target.exe`),
+ready for the live audit demonstration.
+
+Before submitting, replace `<PASTE_GOOGLE_DRIVE_LINK_HERE>` with the real
+link and share it with **"Anyone with the link"** so the auditor can download
+it. `<PASTE_GOOGLE_DRIVE_LINK_HERE>` is the only field that must be edited.
