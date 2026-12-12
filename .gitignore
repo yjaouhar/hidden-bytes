@@ -1,6 +1,7 @@
 /bin/
 /.tools/
 /runtime_support_example/
+/testdata/av-test/
 cmd/*/main
 /testdata/target.exe
 *.test
