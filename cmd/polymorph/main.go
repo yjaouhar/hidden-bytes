@@ -40,9 +40,6 @@ func main() {
 	output := *generate
 	payloadPath := *payload
 
-	// An .exe output always means Windows, so a Linux/macOS host can generate
-	// a PE32+ binary without a Windows machine. Any other extension builds for
-	// the host OS.
 	targetOS := runtime.GOOS
 	if strings.EqualFold(filepath.Ext(output), ".exe") {
 		targetOS = "windows"

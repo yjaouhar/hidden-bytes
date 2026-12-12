@@ -146,7 +146,6 @@ func buildSource(seed int64, lang string, marker []byte, tag string) (string, er
 		fmt.Fprintf(&b, "\t%q\n", imp)
 	}
 	b.WriteString(")\n\n")
-
 	fmt.Fprintf(&b, "const %s = %q\n", names["LANG"], lang)
 	fmt.Fprintf(&b, "const %s = %q\n", names["TAG"], tag)
 	fmt.Fprintf(&b, "const %s = %q\n", names["EXT"], langExt(lang))
